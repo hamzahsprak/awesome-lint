@@ -117,15 +117,29 @@ const imagesFromNode = (node, definitions) => {
 	const images = [];
 
 	const walk = current => {
-		if (current.type === 'image') {
-			images.push({source: current.url, altText: current.alt});
-		} else if (current.type === 'imageReference') {
-			const definition = definitions.get(current.identifier?.toLowerCase());
-			if (definition) {
-				images.push({source: definition.url, altText: current.alt});
+		switch (current.type) {
+			case 'image': {
+				images.push({source: current.url, altText: current.alt});
+				break;
 			}
-		} else if (current.type === 'html') {
-			images.push(...imagesFromHtml(current.value));
+
+			case 'imageReference': {
+				const definition = definitions.get(current.identifier?.toLowerCase());
+				if (definition) {
+					images.push({source: definition.url, altText: current.alt});
+				}
+
+				break;
+			}
+
+			case 'html': {
+				images.push(...imagesFromHtml(current.value));
+				break;
+			}
+
+			default: {
+				break;
+			}
 		}
 
 		for (const child of current.children ?? []) {
@@ -241,15 +255,15 @@ const readWebpSize = buffer => {
 	if (chunk === 'VP8L') {
 		const bits = buffer.readUInt32LE(21);
 		return {
-			width: 1 + (bits & 0x3FFF),
-			height: 1 + ((bits >> 14) & 0x3FFF),
+			width: 1 + (bits % 16_384),
+			height: 1 + (Math.floor(bits / 16_384) % 16_384),
 		};
 	}
 
 	if (chunk === 'VP8 ') {
 		return {
-			width: buffer.readUInt16LE(26) & 0x3FFF,
-			height: buffer.readUInt16LE(28) & 0x3FFF,
+			width: buffer.readUInt16LE(26) % 16_384,
+			height: buffer.readUInt16LE(28) % 16_384,
 		};
 	}
 
